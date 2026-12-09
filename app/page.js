@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { useSession, signIn, signOut } from "next-auth/react";
 import {
   PROPERTY_TYPES, AGREEMENT_TYPES, AGREEMENT_STATUSES, ACQUISITION_AGENTS,
-  OPS_OWNERS, YES_NO_NA, STAFFING_STATUSES, STAFF_INV_AGENTS, INVENTORY_STATUSES,
+  OPS_OWNERS, YES_NO_NA, STAFFING_STATUSES, STAFFING_AUDIT_AGENTS, INVENTORY_AGENTS, INVENTORY_STATUSES,
+  OPERATING_MODELS, KITCHEN_FNB_CAPTAINS, LND_CAPTAINS, teamDeployBy,
   TECH_STATUSES, TECH_AGENTS, ACCOUNT_MANAGERS, OPS_SIM_STATUSES,
   overallStatus, preOnboardingComplete,
 } from "../lib/constants";
@@ -256,6 +257,7 @@ function NewPropertyModal({ onClose, onSave }) {
         <p className="msub">Part 1 — acquisition. You can fill onboarding and launch details after.</p>
         <div className="field"><label>Property name</label><input autoFocus value={form.propertyName} onChange={set("propertyName")} placeholder="e.g. Ridgeview Manor" /></div>
         <div className="field"><label>Property type</label><select value={form.propertyType} onChange={set("propertyType")}><Options list={PROPERTY_TYPES} includeBlank /></select></div>
+        <div className="field"><label>Operating model</label><select value={form.operatingModel || ""} onChange={set("operatingModel")}><Options list={OPERATING_MODELS} includeBlank /></select></div>
         <div className="field"><label>Bedrooms</label><input type="number" min="0" step="1" value={form.bedrooms} onChange={set("bedrooms")} placeholder="e.g. 6" /></div>
         <div className="field"><label>Location</label><input value={form.location} onChange={set("location")} placeholder="e.g. Kasauli, Himachal Pradesh" /></div>
         <div className="field"><label>Acquisition agent</label><select value={form.acquisitionAgent} onChange={set("acquisitionAgent")}><Options list={ACQUISITION_AGENTS} includeBlank /></select></div>
@@ -335,6 +337,7 @@ function Detail({ property: p, role, onBack, onSave, toast }) {
         <fieldset disabled={part1Locked} className="field-grid">
           <div className="field"><label>Property name</label><input defaultValue={p.propertyName} onChange={debField("propertyName")} /></div>
           <div className="field"><label>Property type</label><select defaultValue={p.propertyType || ""} onChange={selField("propertyType")}><Options list={PROPERTY_TYPES} includeBlank /></select></div>
+          <div className="field"><label>Operating model</label><select defaultValue={p.operatingModel || ""} onChange={selField("operatingModel")}><Options list={OPERATING_MODELS} includeBlank /></select></div>
           <div className="field"><label>Bedrooms</label><input type="number" defaultValue={p.bedrooms || ""} onChange={debField("bedrooms")} /></div>
           <div className="field"><label>Location</label><input defaultValue={p.location} onChange={debField("location")} /></div>
           <div className="field"><label>Acquisition agent</label><select defaultValue={p.acquisitionAgent || ""} onChange={selField("acquisitionAgent")}><Options list={ACQUISITION_AGENTS} includeBlank /></select></div>
@@ -358,9 +361,10 @@ function Detail({ property: p, role, onBack, onSave, toast }) {
           <div className="field"><label>Ops pre-handover date</label><input type="date" defaultValue={p.opsPreHandoverDate || ""} onChange={selField("opsPreHandoverDate")} /></div>
           <div className="field"><label>Ops pre-handover owner</label><select defaultValue={p.opsPreHandoverOwner || ""} onChange={selField("opsPreHandoverOwner")}><Options list={OPS_OWNERS} includeBlank /></select></div>
         </div>
-        {p.opsPreHandoverOwner === "Others" && (
-          <div className="field" style={{ marginTop: 12 }}><label>Owner name</label><input defaultValue={p.opsPreHandoverOwnerOther} onChange={debField("opsPreHandoverOwnerOther")} placeholder="Name" /></div>
-        )}
+        <div className="field-grid" style={{ marginTop: 14 }}>
+          <div className="field"><label>Kitchen &amp; F&amp;B captain</label><select defaultValue={p.kitchenCaptain || ""} onChange={selField("kitchenCaptain")}><Options list={KITCHEN_FNB_CAPTAINS} includeBlank /></select></div>
+          <div className="field"><label>L&amp;D captain</label><select defaultValue={p.ldCaptain || ""} onChange={selField("ldCaptain")}><Options list={LND_CAPTAINS} includeBlank /></select></div>
+        </div>
 
         <div className="field-grid" style={{ marginTop: 14 }}>
           <div className="field"><label>Pre-onboarding team to be deployed</label><select defaultValue={p.teamDeploy || ""} onChange={selField("teamDeploy")}><Options list={YES_NO_NA} includeBlank /></select></div>
@@ -381,36 +385,28 @@ function Detail({ property: p, role, onBack, onSave, toast }) {
 
         <div className="field-grid" style={{ marginTop: 14 }}>
           <div className="field"><label>Staffing audit status</label><select defaultValue={p.staffingAuditStatus || ""} onChange={selField("staffingAuditStatus")}><Options list={STAFFING_STATUSES} includeBlank /></select></div>
-          <div className="field"><label>Staffing audit agent</label><select defaultValue={p.staffingAuditAgent || ""} onChange={selField("staffingAuditAgent")}><Options list={STAFF_INV_AGENTS} includeBlank /></select></div>
+          <div className="field"><label>Staffing audit agent</label><select defaultValue={p.staffingAuditAgent || ""} onChange={selField("staffingAuditAgent")}><Options list={STAFFING_AUDIT_AGENTS} includeBlank /></select></div>
           <div className="field"><label>Staffing audit details / link</label><input defaultValue={p.staffingAuditDetails} onChange={debField("staffingAuditDetails")} /></div>
         </div>
-        {p.staffingAuditAgent === "Others" && (
-          <div className="field" style={{ marginTop: 12 }}><label>Agent name</label><input defaultValue={p.staffingAuditAgentOther} onChange={debField("staffingAuditAgentOther")} placeholder="Name" /></div>
-        )}
 
         <div className="field-grid" style={{ marginTop: 14 }}>
           <div className="field"><label>Inventory report status</label><select defaultValue={p.inventoryReportStatus || ""} onChange={selField("inventoryReportStatus")}><Options list={INVENTORY_STATUSES} includeBlank /></select></div>
-          <div className="field"><label>Inventory report agent</label><select defaultValue={p.inventoryReportAgent || ""} onChange={selField("inventoryReportAgent")}><Options list={STAFF_INV_AGENTS} includeBlank /></select></div>
+          <div className="field"><label>Inventory report agent</label><select defaultValue={p.inventoryReportAgent || ""} onChange={selField("inventoryReportAgent")}><Options list={INVENTORY_AGENTS} includeBlank /></select></div>
           <div className="field"><label>Inventory report details / link</label><input defaultValue={p.inventoryReportDetails} onChange={debField("inventoryReportDetails")} /></div>
         </div>
-        {p.inventoryReportAgent === "Others" && (
-          <div className="field" style={{ marginTop: 12 }}><label>Agent name</label><input defaultValue={p.inventoryReportAgentOther} onChange={debField("inventoryReportAgentOther")} placeholder="Name" /></div>
-        )}
 
         <div className="field-grid" style={{ marginTop: 14 }}>
           <div className="field"><label>Technical audit status</label><select defaultValue={p.technicalAuditStatus || ""} onChange={selField("technicalAuditStatus")}><Options list={TECH_STATUSES} includeBlank /></select></div>
           <div className="field"><label>Technical audit agent</label><select defaultValue={p.technicalAuditAgent || ""} onChange={selField("technicalAuditAgent")}><Options list={TECH_AGENTS} includeBlank /></select></div>
           <div className="field"><label>Technical audit details / link</label><input defaultValue={p.technicalAuditDetails} onChange={debField("technicalAuditDetails")} /></div>
         </div>
-        {p.technicalAuditAgent === "Others" && (
-          <div className="field" style={{ marginTop: 12 }}><label>Agent name</label><input defaultValue={p.technicalAuditAgentOther} onChange={debField("technicalAuditAgentOther")} placeholder="Name" /></div>
-        )}
 
         <div className="field-grid" style={{ marginTop: 14 }}>
           <div className="field"><label>Account manager</label><select defaultValue={p.accountManager || ""} onChange={selField("accountManager")}><Options list={ACCOUNT_MANAGERS} includeBlank /></select></div>
           <div className="field"><label>Assigned PM</label><input defaultValue={p.assignedPM} onChange={debField("assignedPM")} /></div>
           <div className="field"><label>Target go-live date</label><input type="date" defaultValue={p.targetGoLiveDate || ""} onChange={selField("targetGoLiveDate")} /></div>
           <div className="field"><label>Go-live start date</label><input type="date" defaultValue={p.goLiveStartDate || ""} onChange={selField("goLiveStartDate")} /></div>
+          <div className="field"><label>Team to deploy by</label><input readOnly value={teamDeployBy(p) || "Set operating model and go-live date"} /></div>
         </div>
         </fieldset>
 
